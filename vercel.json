@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "name": "dilp",
+  "buildCommand": "cd backend && python -m pip install -r requirements.txt && alembic upgrade head && python -m app.db.seed && cd ../frontend && npm install && npm run build",
+  "outputDirectory": "frontend/dist",
+  "installCommand": "npm install --prefix frontend",
+  "functions": {
+    "api/index.py": {
+      "runtime": "python3.12",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
