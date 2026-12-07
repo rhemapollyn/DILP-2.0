@@ -1,4 +1,5 @@
 import type { Lesson, TrackMeta } from "../types/learner";
+import { apiUrl } from "./apiBase";
 
 export interface TutorContext {
   track: TrackMeta;
@@ -149,7 +150,7 @@ export async function askTutor({ context, message, history, deep = false }: AskI
   try {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 15_000);
-    const response = await fetch("/api/v1/tutor", {
+    const response = await fetch(apiUrl("/api/v1/tutor"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

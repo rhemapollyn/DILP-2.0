@@ -20,9 +20,11 @@ if str(BACKEND_ROOT) not in sys.path:
 import app.models  # noqa: F401,E402  (registers every table)
 from app.core.config import settings  # noqa: E402
 from app.db.base import Base  # noqa: E402
+from app.db.session import prepare_database_url  # noqa: E402
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.database_url)
+_db_url, _connect_args = prepare_database_url(settings.database_url)
+config.set_main_option("sqlalchemy.url", _db_url)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -47,6 +49,7 @@ def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=_connect_args,
     )
     with connectable.connect() as connection:
         context.configure(
