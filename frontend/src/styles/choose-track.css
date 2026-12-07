@@ -1,0 +1,451 @@
+/* ==========================================================================
+   Step 2 — choose your track
+   ========================================================================== */
+
+.pick {
+  min-height: 100dvh;
+  padding-bottom: 108px;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f7fc 62%, #eef3fa 100%);
+}
+
+.pick-shell {
+  width: min(100% - 48px, 1320px);
+  margin-inline: auto;
+}
+
+/* ----------------------------------------------------------------- header */
+
+.pick-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(16, 24, 40, 0.07);
+}
+
+.pick-header__inner {
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.pick-header .btn {
+  height: 44px;
+  padding: 0 26px;
+}
+
+/* ------------------------------------------------------------------ topbar */
+
+.pick__main {
+  padding-bottom: 8px;
+}
+
+.pick__topline {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding-top: 26px;
+}
+
+.pick__nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pick__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  color: #344054;
+  box-shadow: var(--shadow-xs);
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.pick__back:hover {
+  color: var(--brand-blue);
+  border-color: var(--line-blue);
+}
+
+.pick__crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-subtle);
+}
+
+.pick__crumbs a:hover {
+  color: var(--brand-blue);
+}
+
+.pick__crumbs span[aria-current] {
+  color: var(--ink-secondary);
+  font-weight: 800;
+}
+
+.pick__step {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--pale-blue);
+  color: var(--brand-blue);
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------- intro */
+
+.pick__intro {
+  padding: 30px 0 34px;
+  text-align: center;
+}
+
+.pick__title {
+  max-width: 24ch;
+  margin-inline: auto;
+  font-size: clamp(2rem, 3.4vw, 3.05rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  color: var(--navy);
+}
+
+@media (min-width: 1120px) {
+  .pick__title {
+    max-width: none;
+  }
+}
+
+.pick__title span {
+  color: var(--brand-blue);
+}
+
+.pick__lede {
+  margin-top: 14px;
+  font-size: clamp(0.94rem, 1.1vw, 1.03rem);
+  font-weight: 700;
+  color: #475467;
+}
+
+/* ------------------------------------------------------------------- grid */
+
+.pick__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  scroll-margin-top: 104px;
+}
+
+@media (max-width: 1180px) {
+  .pick__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .pick__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .pick__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ------------------------------------------------------------------- card */
+
+.pick-card {
+  --card-tint: var(--pale-blue);
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  text-align: left;
+  border-radius: 18px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition: transform var(--transition-base), box-shadow var(--transition-base),
+    border-color var(--transition-base);
+}
+
+.pick-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 34px rgba(7, 31, 67, 0.13);
+}
+
+.pick-card:focus-visible {
+  outline: 3px solid rgba(8, 70, 160, 0.35);
+  outline-offset: 3px;
+}
+
+.pick-card--frontend {
+  --card-tint: #e2e7fc;
+}
+
+.pick-card--backend {
+  --card-tint: #d7f0e2;
+}
+
+.pick-card--data {
+  --card-tint: #fdeebd;
+}
+
+.pick-card--product {
+  --card-tint: #fde2d3;
+}
+
+.pick-card--cyber {
+  --card-tint: #dce8f8;
+}
+
+.pick-card--selected {
+  border-color: var(--gold-deep);
+  box-shadow: 0 0 0 3px rgba(255, 201, 74, 0.45), 0 18px 34px rgba(7, 31, 67, 0.14);
+  transform: translateY(-3px);
+}
+
+.pick-card__art {
+  height: 168px;
+  display: grid;
+  place-items: center;
+  padding: 14px 12px;
+  background: var(--card-tint);
+}
+
+.pick-card__art svg {
+  width: 100%;
+  height: 100%;
+}
+
+.pick-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 10px;
+  padding: 18px 16px 18px;
+}
+
+.pick-card__name {
+  font-size: 1.06rem;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  color: var(--navy);
+}
+
+.pick-card__copy {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  font-weight: 600;
+  color: #475467;
+}
+
+.pick-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pick-card__tag {
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  border: 1.5px solid rgba(7, 31, 67, 0.14);
+  font-size: 0.71rem;
+  font-weight: 800;
+  color: #1d2939;
+  line-height: 1.2;
+}
+
+.pick-card__weeks {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #475467;
+}
+
+.pick-card__weeks svg {
+  flex: none;
+  margin-top: 1px;
+  color: #344054;
+}
+
+.pick-card__weeks strong {
+  color: var(--navy);
+  font-weight: 900;
+}
+
+.pick-card__cta {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-blue);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 900;
+  box-shadow: 0 4px 0 var(--brand-blue-darker);
+  transition: background var(--transition-fast), box-shadow var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.pick-card:hover .pick-card__cta {
+  background: #0a53bd;
+}
+
+.pick-card__cta.is-selected {
+  background: var(--gold);
+  color: var(--navy);
+  box-shadow: 0 4px 0 var(--gold-darker);
+}
+
+.pick-card--selected:hover .pick-card__cta {
+  background: var(--gold);
+}
+
+/* --------------------------------------------------------------- confirm bar */
+
+.pick-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 80;
+  padding: 13px 0;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -12px 32px rgba(7, 31, 67, 0.09);
+}
+
+.pick-bar__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.pick-bar__label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.pick-bar__label strong {
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: var(--navy);
+}
+
+.pick-bar__label span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-subtle);
+}
+
+/* ------------------------------------------------------------- confirm modal */
+
+.pick__confirm-copy {
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.pick__confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* --------------------------------------------------------------- responsive */
+
+@media (max-width: 960px) {
+  .pick__step {
+    position: static;
+    transform: none;
+  }
+
+  .pick__topline {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+
+  .pick__nav {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 760px) {
+  .pick__crumbs {
+    display: none;
+  }
+
+  .pick__step {
+    order: -1;
+  }
+
+  .pick__intro {
+    padding: 22px 0 26px;
+  }
+
+  .pick__title {
+    max-width: 20ch;
+  }
+}
+
+@media (max-width: 560px) {
+  .pick-shell {
+    width: calc(100% - 32px);
+  }
+
+  .pick-header__inner {
+    height: 72px;
+  }
+
+  .pick-card__art {
+    height: 158px;
+  }
+
+  .pick-bar__inner {
+    gap: 12px;
+  }
+
+  .pick-bar__inner .btn {
+    height: 46px;
+    padding: 0 18px;
+    font-size: var(--text-sm);
+  }
+}

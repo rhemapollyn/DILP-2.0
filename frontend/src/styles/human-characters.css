@@ -1,0 +1,409 @@
+/* ==========================================================================
+   Learner avatars — illustrated human characters drawn in AnimatedAvatar.
+   Layered after avatar-mascot.css, which provides sizing, sparkles, confetti
+   and the shared keyframes. The puppy mascot keeps its own .ms/.mc-free styles.
+   ========================================================================== */
+
+/* ------------------------------------------------------- learner avatar */
+
+.aa {
+  overflow: hidden;
+  background: var(--aa-bg);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+
+.aa svg {
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.aa--female {
+  --hp-skin: #cd9068;
+  --hp-skin-shade: #b97a52;
+  --hp-hair: #241611;
+}
+
+.aa--male {
+  --hp-skin: #a96c48;
+  --hp-skin-shade: #955c3b;
+  --hp-hair: #1b2233;
+}
+
+.aa--yellow { --aa-bg: #fff2cc; }
+.aa--peach { --aa-bg: #fbe3d4; }
+.aa--mint { --aa-bg: #d8f0e4; }
+.aa--sky { --aa-bg: #dceff8; }
+
+.aa__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.aa__initials {
+  font-size: 0.42em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--aa-cloth);
+}
+
+.aa--xs .aa__initials { font-size: 9px; }
+.aa--sm .aa__initials { font-size: 12px; }
+.aa--md .aa__initials { font-size: 16px; }
+.aa--lg .aa__initials { font-size: 25px; }
+.aa--xl .aa__initials { font-size: 34px; }
+
+.aa__float {
+  animation: aa-float 4.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.aa--happy .aa__float { animation: aa-hop 2.4s ease-in-out infinite; }
+.aa--cheer .aa__float { animation: ms-cheer 0.7s ease-in-out infinite; }
+
+.aa--happy .aa__spark span,
+.aa--cheer .aa__spark span {
+  animation: aa-spark 1.6s ease-out infinite;
+}
+
+.aa--happy .aa__spark span:nth-child(2),
+.aa--cheer .aa__spark span:nth-child(2) { animation-delay: 0.25s; }
+.aa--happy .aa__spark span:nth-child(3),
+.aa--cheer .aa__spark span:nth-child(3) { animation-delay: 0.5s; }
+
+/* human illustration */
+.hp__skin { fill: var(--hp-skin); }
+.hp__skin-shade { fill: var(--hp-skin-shade); }
+.hp__neck { fill: var(--hp-skin-shade); }
+.hp__hair,
+.hp__hair-back { fill: var(--hp-hair); }
+.hp__shirt { fill: var(--aa-cloth); }
+.hp__shirt-shade { fill: var(--aa-cloth-dark); opacity: 0.55; }
+.hp__collar { fill: #ffffff; opacity: 0.92; }
+.hp__badge { fill: var(--aa-accent); }
+.hp__shadow { fill: rgba(7, 31, 67, 0.1); }
+.hp__cheek { fill: #f08b78; opacity: 0.28; }
+.hp__eye { fill: #1c2438; }
+.hp__glint { fill: #ffffff; }
+.hp__brow,
+.hp__nose,
+.hp__smile {
+  fill: none;
+  stroke: #2a1c18;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.hp__brow { stroke-width: 1.6; opacity: 0.85; }
+.hp__nose { opacity: 0.6; }
+.hp__mouth { fill: #6e2f2f; opacity: 0; }
+
+.hp__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aa-blink 5.6s infinite;
+}
+
+.hp__eye-happy { opacity: 0; }
+.hp__eye-happy path {
+  fill: none;
+  stroke: #1c2438;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.aa--happy .hp__eye-happy,
+.aa--cheer .hp__eye-happy { opacity: 1; }
+.aa--happy .hp__eyes,
+.aa--cheer .hp__eyes { opacity: 0; }
+.aa--happy .hp__mouth,
+.aa--cheer .hp__mouth { opacity: 1; }
+.aa--happy .hp__smile,
+.aa--cheer .hp__smile { opacity: 0; }
+
+/* ------------------------------------------------- photo + avatar controls */
+
+.photo-field {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px dashed var(--line, #e0e5ee);
+  border-radius: 16px;
+  background: #fbfcfe;
+}
+
+.photo-field__preview {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 12px rgba(7, 31, 67, 0.14);
+}
+
+.photo-field__copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.photo-field__copy strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--navy, #071f43);
+}
+
+.photo-field__copy span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted, #667085);
+  margin-top: 2px;
+}
+
+.photo-field__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.photo-field__btn {
+  appearance: none;
+  border: 1px solid var(--line, #dbe1ea);
+  background: #fff;
+  color: var(--navy, #071f43);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.photo-field__btn:hover { border-color: #0846a0; color: #0846a0; }
+.photo-field__btn--danger:hover { border-color: #c0392b; color: #c0392b; }
+.photo-field__error {
+  display: block;
+  margin-top: 6px;
+  color: #b42318;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.profile-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.avatar-choice {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.avatar-choice__option {
+  appearance: none;
+  border: 2px solid transparent;
+  background: #fff;
+  border-radius: 14px;
+  padding: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted, #667085);
+  box-shadow: 0 1px 3px rgba(7, 31, 67, 0.08);
+}
+
+.avatar-choice__option.is-active {
+  border-color: #0846a0;
+  color: #0846a0;
+}
+
+/* ------------------------------------------------------------- resources */
+
+.resource-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.resource-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid var(--line, #e4e9f1);
+  background: #fff;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.resource-card:hover {
+  transform: translateY(-3px);
+  border-color: #0846a0;
+  box-shadow: 0 14px 30px rgba(7, 31, 67, 0.1);
+}
+
+.resource-card strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--navy, #071f43);
+  font-size: 15px;
+}
+.resource-card span { font-size: 13px; color: var(--muted, #667085); line-height: 1.5; }
+.resource-card em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0846a0;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.resource-grid + .panel { margin-top: 20px; }
+
+/* --------------------------------------------------------- graduation gate */
+
+.graduation-locked {
+  text-align: center;
+  padding: 48px 28px;
+  border-radius: 24px;
+  background: #fff;
+  border: 1px solid var(--line, #e4e9f1);
+}
+
+.graduation-locked__icon {
+  width: 74px;
+  height: 74px;
+  margin: 0 auto 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff5dc;
+  color: #a97a00;
+}
+
+.graduation-locked h1 { margin: 6px 0 10px; }
+.graduation-locked p.page-lede { max-width: 560px; margin: 0 auto 22px; }
+.graduation-locked__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto 24px;
+  text-align: left;
+}
+
+.graduation-locked__step {
+  padding: 14px;
+  border-radius: 14px;
+  background: #f7f9fc;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: var(--navy, #071f43);
+}
+
+.graduation-locked__step.is-met { background: #e9f8f0; }
+.graduation-locked__step strong { display: block; font-size: 13px; }
+.graduation-locked__step span { color: var(--muted, #667085); font-size: 12px; }
+
+.graduation-locked .shell-modal__actions { justify-content: center; }
+
+.unlock-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #071f43, #0846a0);
+  color: #fff;
+}
+
+.unlock-card strong { display: block; font-size: 16px; }
+.unlock-card p { margin: 2px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.75); }
+.unlock-card .btn { margin-left: auto; flex: none; }
+
+@media (max-width: 640px) {
+  .unlock-card { flex-direction: column; align-items: flex-start; }
+  .unlock-card .btn { margin-left: 0; }
+}
+
+/* ------------------------------------------------ registration password UI */
+
+.field__secret {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field__secret input { flex: 1; padding-right: 42px; }
+
+.field__reveal {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted, #667085);
+  cursor: pointer;
+}
+
+.field__reveal:hover { color: #0846a0; background: #f1f5fb; }
+
+.pw-strength {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 7px;
+}
+
+.pw-strength > span {
+  display: inline-flex;
+  gap: 4px;
+  flex: 1;
+}
+
+.pw-strength i {
+  display: block;
+  height: 5px;
+  flex: 1;
+  border-radius: 999px;
+  background: #e4e9f1;
+}
+
+.pw-strength i.is-on { background: #c0392b; }
+.pw-strength--2 i.is-on { background: #d98324; }
+.pw-strength--3 i.is-on { background: #c9a227; }
+.pw-strength--4 i.is-on { background: #2f9e6e; }
+.pw-strength--5 i.is-on { background: #0b7d5b; }
+
+.pw-strength em {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted, #667085);
+  flex: none;
+}
