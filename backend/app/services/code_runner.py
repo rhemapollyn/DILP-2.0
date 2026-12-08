@@ -1,15 +1,11 @@
-"""Sandboxed execution of learner Python for practice exercises.
+"""Runs the learner's Python for the practice exercises.
 
-Learner code is **never** executed inside the FastAPI process. Each run is a
-separate, isolated interpreter (``python -I``) started in a temporary working
-directory, with a cleared environment, a hard wall-clock timeout and an
-allow-list of safe imports checked with the ``ast`` module before the process
-starts.
+Learner code never runs inside the FastAPI process. Every run is a separate
+interpreter (``python -I``) in a temp directory, with a cleared environment, a
+timeout and an allow-list of imports checked with ``ast`` before it starts.
 
-This is a pragmatic guard for a single-machine demonstration deployment. A
-production rollout should replace ``_execute`` with a container or
-micro-VM runner (gVisor, Firecracker, a disposable container per run); the rest
-of the API contract would not change.
+Good enough for a demo on one machine. For real use, ``_execute`` should be
+swapped for a container per run, the rest of the API would stay the same.
 """
 
 from __future__ import annotations
@@ -26,7 +22,7 @@ TIMEOUT_SECONDS = 6
 MAX_OUTPUT_CHARS = 8_000
 MAX_CODE_CHARS = 20_000
 
-# Names a learner may import. Anything else is rejected before execution.
+# Anything outside this set is rejected before running.
 ALLOWED_IMPORTS = {
     "collections",
     "dataclasses",

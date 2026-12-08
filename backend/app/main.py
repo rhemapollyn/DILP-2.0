@@ -21,18 +21,15 @@ logging.basicConfig(
 )
 
 DESCRIPTION = """
-Backend for the **DILP Gamified Learning Platform** — a proposed digital
-learning platform inspired by the Digital Innovation and Leadership Program
-(DILP) of Cedars Productivity Centre.
+Backend for the DILP Gamified Learning Platform, a student project based on the
+Digital Innovation and Leadership Program of Cedars Productivity Centre.
 
-This API is not an official DILP product. Curriculum content is sample
-material until official materials are supplied.
+Not an official DILP product. Curriculum content is sample material.
 """
 
 
-# The built React app (frontend/dist) is served by this same process, so a
-# single deployment URL shows the site and the API together. Set
-# FRONTEND_DIST to override the location (e.g. inside a Docker image).
+# Serves frontend/dist when it has been built, so one process can host the app
+# and the API. FRONTEND_DIST overrides the path (used inside the Docker image).
 FRONTEND_DIST = Path(
     os.environ.get("FRONTEND_DIST")
     or (Path(__file__).resolve().parents[2] / "frontend" / "dist")
@@ -40,14 +37,14 @@ FRONTEND_DIST = Path(
 
 
 class SPAStaticFiles(StaticFiles):
-    """Serve the built SPA, falling back to index.html for client-side routes."""
+    """Static files, with unknown routes falling back to index.html."""
 
     async def get_response(self, path: str, scope):
         try:
             return await super().get_response(path, scope)
         except HTTPException as exc:
-            # Unknown path without a file extension is a React route (/login,
-            # /dashboard/...), so hand it to the app. Missing assets stay 404.
+            # No extension means it is a React route (/login, /dashboard), so
+            # give it the app. Missing assets still 404.
             if exc.status_code == 404 and "." not in Path(path).name:
                 return await super().get_response("index.html", scope)
             raise
@@ -75,7 +72,7 @@ def create_app() -> FastAPI:
     app.include_router(api_router, prefix=settings.api_v1_prefix)
 
     if not FRONTEND_DIST.is_dir():
-        # No built frontend available: keep the root as an API index.
+        # Nothing built yet, so the root just lists the API.
         @app.get("/", include_in_schema=False)
         def root() -> dict:
             return {
@@ -85,7 +82,7 @@ def create_app() -> FastAPI:
                 "api": settings.api_v1_prefix,
             }
     else:
-        # Mounted last so /api and /docs keep priority over the static files.
+        # Mounted last so /api and /docs are matched first.
         app.mount("/", SPAStaticFiles(directory=FRONTEND_DIST, html=True), name="spa")
         logging.getLogger(__name__).info("Serving frontend from %s", FRONTEND_DIST)
 

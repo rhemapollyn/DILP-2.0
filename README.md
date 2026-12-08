@@ -1,10 +1,10 @@
 # DILP Learning Platform
 
-A **proposed** gamified digital learning platform inspired by the **Digital Innovation and Leadership Program (DILP)** of **Cedars Productivity Centre**.
+A gamified learning platform built around the **Digital Innovation and Leadership Program (DILP)** run by **Cedars Productivity Centre**.
 
-> This is not an official DILP product and is not endorsed by Cedars Productivity Centre. Curriculum content in this repository is clearly labelled **sample** material and is not the confirmed DILP curriculum.
+This is a student project, not an official DILP product, and it is not endorsed by Cedars. The curriculum in the repo is sample content written for the demo, not the confirmed DILP material.
 
-The goal is to demonstrate how DILP's physically delivered digital-skills training can become an accessible online learning experience: structured tracks, real lessons, practice, assessments, projects, gamified progression and certificates.
+The aim was to take a program that is taught face to face and put it online: tracks, lessons, practice exercises, weekly assessments, projects, XP and certificates.
 
 ---
 
@@ -16,12 +16,9 @@ The goal is to demonstrate how DILP's physically delivered digital-skills traini
 | Backend | Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2 |
 | Database | PostgreSQL 18 |
 | Migrations | Alembic |
-| Auth | Argon2id password hashing, JWT access + refresh tokens, role-based access control |
+| Auth | Argon2id hashing, JWT access + refresh tokens, role based access |
 
-**Database driver note:** the project uses `pg8000` (pure Python) rather than `psycopg`.
-On this machine Windows Application Control blocks psycopg's compiled DLL, and the
-pure-Python fallback cannot locate `libpq`. `pg8000` needs neither, so the stack runs
-without PATH tweaks or extra installs.
+About the database driver: the project uses `pg8000` (pure Python) instead of `psycopg`. On my Windows machine Application Control blocks psycopg's compiled DLL and the fallback could not find `libpq`, so I switched to `pg8000`, which needs neither.
 
 ---
 
@@ -29,37 +26,37 @@ without PATH tweaks or extra installs.
 
 ```
 DILP 2.0/
-├── DILP.jpeg  cedars.jpeg  reference.png   # supplied brand assets (originals, untouched)
+├── DILP.jpeg  cedars.jpeg                      # brand assets from the client, not modified
 ├── backend/
 │   ├── app/
 │   │   ├── main.py              # FastAPI app factory
 │   │   ├── core/                # config, security, error handling
-│   │   ├── db/                  # session, declarative base, seed script
-│   │   ├── models/              # SQLAlchemy models (35 tables)
+│   │   ├── db/                  # session, base, seed script
+│   │   ├── models/              # SQLAlchemy models (36 tables)
 │   │   ├── schemas/             # Pydantic request/response models
 │   │   ├── api/v1/              # routers
 │   │   ├── services/            # business logic
-│   │   └── repositories/        # query layer (grows per phase)
+│   │   └── repositories/        # query layer
 │   ├── alembic/                 # migrations
 │   ├── tests/                   # pytest suite
 │   └── requirements.txt
 ├── frontend/
-│   ├── public/brand/            # derived logo assets (generated)
+│   ├── public/brand/            # logo files used by the app
 │   └── src/
 │       ├── services/api.ts      # typed API client
 │       ├── styles/              # tokens.css + global.css
-│       └── App.tsx              # Phase 1 foundation screen
+│       └── App.tsx
 ├── scripts/derive_brand_assets.py
 └── docs/
 ```
 
 ---
 
-## First-time setup (Windows PowerShell)
+## Running it locally (Windows)
 
 ### 1. Database
 
-PostgreSQL 18 runs as the `postgresql-x64-18` service. Create the two databases once:
+PostgreSQL 18 runs as the `postgresql-x64-18` service. Create the databases once:
 
 ```powershell
 $env:PGPASSWORD = "12345"
@@ -73,27 +70,29 @@ $env:PGPASSWORD = "12345"
 cd "C:\Users\LENOVO\Desktop\DILP 2.0\backend"
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-Copy-Item .env.example .env      # only if .env is missing
+Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m app.db.seed
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-API: <http://127.0.0.1:8000> · Interactive docs: <http://127.0.0.1:8000/docs>
+API: <http://127.0.0.1:8000> and Swagger docs at <http://127.0.0.1:8000/docs>
 
 ### 3. Frontend
 
 ```powershell
 cd "C:\Users\LENOVO\Desktop\DILP 2.0\frontend"
-bun install          # Node is not installed on this machine; Bun already is
+bun install
 bun run dev          # http://127.0.0.1:5173
 ```
 
-Vite proxies `/api` to `http://127.0.0.1:8000`, so the frontend needs no CORS setup during development.
+Vite proxies `/api` to `http://127.0.0.1:8000`, so there is no CORS setup needed while developing.
 
 ---
 
-## Demo accounts (seeded, local only)
+## Demo accounts
+
+Created by the seed script. Local use only.
 
 | Role | Email | Password |
 |---|---|---|
@@ -101,12 +100,11 @@ Vite proxies `/api` to `http://127.0.0.1:8000`, so the frontend needs no CORS se
 | Facilitator | `facilitator@dilp.local` | `DilpDemo123!` |
 | Learner | `learner@dilp.local` | `DilpDemo123!` |
 
-These are demonstration accounts with sample data. Change the database password and these
-credentials before any deployment.
+Change the database password and these accounts before deploying anywhere public.
 
 ---
 
-## API (Phase 1)
+## API
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -118,149 +116,127 @@ credentials before any deployment.
 | POST | `/api/v1/auth/logout` | Sign out (204) |
 | GET | `/api/v1/users/me` | Current account (bearer token required) |
 
-Errors always return `{"error": {"code", "message", "details?"}}`.
+Errors come back as `{"error": {"code", "message", "details?"}}`.
 
 ---
 
-## Database design (Phase 1)
+## Database
 
-36 tables, one Alembic revision (`initial_schema`). Key structures:
+36 tables in one Alembic revision (`initial_schema`). The main groups:
 
-- **Identity** — `users`, `roles`, `user_roles`, `cohorts`, `enrollments`.
-- **Learning engine** — `tracks → months → weeks → modules → lessons → lesson_sections`, with `activities` (knowledge check, practice, weekly assessment, boss level) and `questions`, `question_options`, `exercise_tests`.
-- **Evidence** — `lesson_progress`, `lesson_completions` (unique per user+lesson), `activity_attempts`, `attempt_answers`.
-- **Gamification** — `xp_transactions` (append-only, unique per user+reason+source), `user_levels`, `streaks`, `learning_days`, `achievements`, `user_achievements`, `quests`, `quest_progress`.
-- **Assessment & projects** — `assessments`, `projects`, `submissions`, `submission_files`, `reviews`.
-- **Completion** — `certificates`, `certificate_requirements`, `notifications`, `platform_settings`.
+- **Identity**: `users`, `roles`, `user_roles`, `cohorts`, `enrollments`.
+- **Learning**: `tracks → months → weeks → modules → lessons → lesson_sections`, plus `activities`, `questions`, `question_options`, `exercise_tests`.
+- **Progress**: `lesson_progress`, `lesson_completions` (unique per user and lesson), `activity_attempts`, `attempt_answers`.
+- **Gamification**: `xp_transactions` (append only, unique per user/reason/source), `user_levels`, `streaks`, `learning_days`, `achievements`, `user_achievements`, `quests`, `quest_progress`.
+- **Assessment and projects**: `assessments`, `projects`, `submissions`, `submission_files`, `reviews`.
+- **Completion**: `certificates`, `certificate_requirements`, `notifications`, `platform_settings`.
 
-Duplicate XP is prevented by a database constraint, not by hoping the client behaves.
+Duplicate XP is blocked by a unique constraint in the database, so the API cannot award the same XP twice.
 
 ---
 
-## Testing
+## Tests
 
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Expected: **13 passed**. The suite covers health, registration, duplicate email, weak
-password, hashed storage, login success/failure, inactive accounts, token guards,
-refresh-token misuse and role guards. Tests run against `dilp_test` and drop/recreate
-their own schema, so the development database is never touched.
+The suite covers health, registration, duplicate email, weak password, password hashing, login success and failure, inactive accounts, token guards, refresh token misuse and role guards. It runs against `dilp_test` and recreates its own schema, so the development database is left alone.
 
 ---
 
-## Deployment on Render (backend and frontend as two services)
+## Deploying on Render
 
-Three resources: a Postgres database, a Python web service for the API, and a
-static site for the React build. The backend owns `/api/v1/*`, `/docs` and
-`/openapi.json`; the frontend is plain static files and talks to the backend
-through `VITE_API_BASE_URL`.
+Three resources: a Postgres database, a Python web service for the API, and a static site for the React build. The backend serves `/api/v1/*`, `/docs` and `/openapi.json`. The frontend is static files and reaches the backend through `VITE_API_BASE_URL`.
 
-`render.yaml` describes all three, so **New → Blueprint → select this repo**
-creates them in one go. The manual equivalent is below.
+`render.yaml` describes all three, so **New → Blueprint → pick this repo** creates them together. Doing it by hand:
 
 ### 1. Database
 
-1. Render dashboard → **New → Postgres**, free plan, name `dilp-db`.
-2. After it is available, copy its **Internal Database URL** (same region as the
-   backend). It looks like
-   `postgresql://dilp:...@dpg-xxxxxxxx-a.oregon-postgres.render.com/dilp`.
-3. Paste it as `DATABASE_URL` on the backend service. The app adds the `pg8000`
-   driver, enables TLS for any non-local host and strips parameters the driver
-   cannot accept, so no edits to the string are needed.
+1. **New → Postgres**, free plan, name `dilp-db`.
+2. When it is ready, copy the **Internal Database URL** (keep the same region as the backend). It looks like `postgresql://dilp:...@dpg-xxxxxxxx-a.oregon-postgres.render.com/dilp`.
+3. Paste it into `DATABASE_URL` on the backend service. The app adds the `pg8000` driver, enables TLS for non-local hosts and removes parameters the driver does not accept, so the string can be used as it is.
 
-### 2. Backend service (API + Swagger)
+### 2. Backend web service
 
-1. **New → Web Service** → connect this repo.
-2. Language **Python 3**, **Root Directory** `backend`,
-   **Build Command** `pip install -r requirements.txt`,
-   **Start Command**
-   `alembic upgrade head && python -m app.db.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-3. **Environment** variables:
-   - `DATABASE_URL` — the database URL from step 1
-   - `SECRET_KEY` — a long random string (or let the blueprint generate one)
-   - `ENVIRONMENT` — `production`
-   - `CORS_ORIGINS` — `["https://your-frontend.onrender.com"]`
-   - `OPENAI_API_KEY` — optional, enables the AI tutor
-4. **Health Check Path** `/api/v1/health`.
-5. Deploy. Startup runs the migrations and the idempotent seed before serving.
-6. Verify: `https://your-backend.onrender.com/docs` is the Swagger UI and
-   `/api/v1/health` reports `"database": "ok"`.
+1. **New → Web Service**, connect the repo.
+2. Language **Python 3**, **Root Directory** `backend`, **Build Command** `pip install -r requirements.txt`, **Start Command** `alembic upgrade head && python -m app.db.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+3. Environment variables:
+   - `DATABASE_URL` from step 1
+   - `SECRET_KEY` a long random string
+   - `ENVIRONMENT` set to `production`
+   - `CORS_ORIGINS` set to `["https://your-frontend.onrender.com"]` (this is JSON, the quotes matter)
+   - `OPENAI_API_KEY`, optional, turns on the AI tutor
+4. Health check path `/api/v1/health`.
+5. Deploy. Startup runs the migrations and the seed before serving.
+6. Check `https://your-backend.onrender.com/docs` and `/api/v1/health`, which should report `"database": "ok"`.
 
 ### 3. Frontend static site
 
-1. **New → Static Site** → same repo.
-2. **Root Directory** `frontend`, **Build Command** `npm install && npm run build`,
-   **Publish Directory** `dist`.
-3. **Environment**: `VITE_API_BASE_URL` = `https://your-backend.onrender.com`.
-   It is compiled into the bundle, so it must be set before the build.
-4. **Redirects/Rewrites**: source `/*` → destination `/index.html`, action
-   **Rewrite**. Without it, opening `/login` directly returns 404.
-5. Deploy, then open the static site URL. The React app loads and calls the
-   backend cross-origin (this is what `CORS_ORIGINS` covers).
+1. **New → Static Site**, same repo.
+2. **Root Directory** `frontend`, **Build Command** `npm install && npm run build`, **Publish Directory** `dist`.
+3. Environment variable `VITE_API_BASE_URL` set to `https://your-backend.onrender.com`. It is compiled into the bundle, so set it before building.
+4. Redirect/rewrite `/*` to `/index.html` with action **Rewrite**, otherwise opening `/login` directly gives a 404.
+5. Deploy and open the site. The app loads and calls the backend cross origin, which is what `CORS_ORIGINS` is for.
 
-### 4. Check the deployment
+### 4. Check that it works
 
 ```
 backend\.venv\Scripts\python.exe scripts\verify_deploy.py https://your-backend.onrender.com
 ```
 
-It checks the API root, `/docs`, database health, the seeded tracks and a demo
-login, and prints what is wrong when a step fails. Add `--frontend
-https://your-frontend.onrender.com` to check the static site too.
+It checks the API root, `/docs`, database health, the seeded tracks and a demo login, and says what failed. Add `--frontend https://your-frontend.onrender.com` to check the static site as well.
 
-### One-service alternative
+### One service instead
 
-`Dockerfile` builds the frontend and serves it from FastAPI on a single URL
-(no CORS, no `VITE_API_BASE_URL`). Any Docker host works:
-`docker build -t dilp .` then
-`docker run -p 8000:8000 -e DATABASE_URL=... -e SECRET_KEY=... dilp`.
+The `Dockerfile` builds the frontend and serves it from FastAPI on one URL, so there is no CORS and no `VITE_API_BASE_URL`. Any Docker host works:
+
+```
+docker build -t dilp .
+docker run -p 8000:8000 -e DATABASE_URL=... -e SECRET_KEY=... dilp
+```
 
 ---
 
 ## Brand assets
 
-The three supplied files at the repository root are never modified. Web-ready
-derivatives are generated into `frontend/public/brand/`:
+The two files at the repo root are kept as they were supplied. The web versions in `frontend/public/brand/` are produced by:
 
 ```powershell
 backend\.venv\Scripts\python.exe scripts\derive_brand_assets.py
 ```
 
-- `dilp-mark.png` — transparent wordmark (background keyed from the flat logo blue)
-- `dilp-tile.png` / `favicon-192.png` — square logo tile
-- `cedars-logo.png` — transparent Cedars lock-up
-- `reference.png` — design reference only; never served by the app
+- `dilp-mark.png` transparent wordmark
+- `dilp-tile.png` and `favicon-192.png` square logo tile
+- `cedars-logo.png` transparent Cedars lock-up
 
-Colours live in `frontend/src/styles/tokens.css`. `--dilp-blue` is sampled from the
-logo (`#0650E7`) rather than guessed.
+Colours are in `frontend/src/styles/tokens.css`. `--dilp-blue` is `#0650E7`, taken from the logo.
 
 ---
 
-## Phase status
+## Roadmap
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Foundation: repo, FastAPI, PostgreSQL, Alembic, auth, RBAC, models, seed, React scaffold | **Complete** |
-| 2 | Dashboard, sidebar, learning path, node states | Next |
-| 3 | Learning centre and knowledge checks | Planned |
-| 4 | Practice centre (7 exercise types, Pyodide) | Planned |
-| 5 | Gamification (XP, streaks, achievements, quests, leaderboards) | Planned |
-| 6 | Weekly assessments, boss levels, submissions, reviews | Planned |
-| 7 | Facilitator and admin dashboards, certificates | Planned |
-| 8 | Test coverage, security review, deployment prep | Planned |
+| 1 | Repo, FastAPI, PostgreSQL, Alembic, auth, RBAC, models, seed, React scaffold | Done |
+| 2 | Dashboard, sidebar, learning path, node states | Done |
+| 3 | Learning centre and knowledge checks | Done |
+| 4 | Practice centre (7 exercise types, Pyodide) | Done |
+| 5 | Gamification (XP, streaks, achievements, quests, leaderboards) | Done |
+| 6 | Weekly assessments, boss levels, submissions, reviews | Done |
+| 7 | Facilitator and admin dashboards, certificates | Done |
+| 8 | Tests, security review, deployment | In progress |
 
 ---
 
-## Troubleshooting
+## Common problems
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `no pq wrapper available` | psycopg's DLL blocked by Application Control | Use the `pg8000` URLs already configured; do not switch back to psycopg on this machine |
-| `psql: command not found` | PostgreSQL `bin` not on PATH | Use the full path, or add `C:\Program Files\PostgreSQL\18\bin` |
+| `no pq wrapper available` | psycopg's DLL is blocked by Application Control | Keep the `pg8000` URLs, do not switch back to psycopg on this machine |
+| `psql: command not found` | PostgreSQL `bin` is not on PATH | Use the full path, or add `C:\Program Files\PostgreSQL\18\bin` |
 | `roles_not_seeded` on register | Database migrated but not seeded | Run `.\.venv\Scripts\python.exe -m app.db.seed` |
-| `bun: command not found` in a plain shell | Bun is bundled with the desktop app | Use the bundled path, or install Node LTS with `winget install OpenJS.NodeJS.LTS` |
-| 401 on every request | Missing/expired access token | Sign in again; access tokens last 60 minutes |
-| Frontend shows "API unreachable" | Backend not running | Start uvicorn on port 8000 |
+| `bun: command not found` | Bun is not on PATH in a plain shell | Use the bundled path, or install Node LTS with `winget install OpenJS.NodeJS.LTS` |
+| 401 on every request | Missing or expired access token | Sign in again, access tokens last 60 minutes |
+| Frontend shows "API unreachable" | Backend is not running | Start uvicorn on port 8000 |

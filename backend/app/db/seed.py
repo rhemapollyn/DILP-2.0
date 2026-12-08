@@ -1,14 +1,12 @@
-"""Seed the platform with roles, tracks, a sample curriculum and demo accounts.
+"""Seeds roles, tracks, sample curriculum and the demo accounts.
 
 Run from the ``backend`` directory:
 
     .venv\\Scripts\\python.exe -m app.db.seed
 
-Everything created here is marked ``is_sample``. It is demonstration material,
-not the confirmed official DILP curriculum, and the UI labels it as such.
-The script is idempotent: roles, tracks, achievements and settings are matched
-by their unique keys, and curriculum content is only created if the track has
-no months yet.
+Everything is marked ``is_sample``, it is demo content and the UI says so.
+Safe to run more than once: roles, tracks, achievements and settings are found
+by their unique keys, and curriculum is only added when a track has no months.
 """
 
 from __future__ import annotations

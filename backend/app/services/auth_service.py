@@ -1,7 +1,7 @@
-"""Authentication business logic.
+"""Authentication logic.
 
-Route handlers only translate HTTP to these calls; the rules (unique email,
-role assignment, cohort joining, generic login errors) live here.
+Routes only deal with HTTP. The rules live here: unique email, role assignment,
+cohort joining and the same error message for every failed login.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ def _issue_tokens(user: User) -> TokenPair:
 def _role(db: Session, key: str) -> Role:
     role = db.scalar(select(Role).where(Role.key == key))
     if role is None:
-        # Roles are seeded; a missing role means the database was not initialised.
+        # Roles come from the seed script.
         raise ValidationFailedError(
             "Platform roles are missing. Run the seed script before registering.",
             code="roles_not_seeded",

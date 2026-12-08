@@ -1,7 +1,7 @@
-"""Central application configuration.
+"""Application settings.
 
-Every value can be overridden by an environment variable or by backend/.env,
-so no secret or machine-specific path is hard-coded in the codebase.
+Everything can be overridden with an environment variable or backend/.env, so
+no secret or machine specific path ends up in the source.
 """
 
 from functools import lru_cache
@@ -31,12 +31,9 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 14
 
     # --- database ---
-    # pg8000 is a pure-Python driver: no compiled libpq/DLL needed on Windows.
-    # Credentials never live in source. Put the real DATABASE_URL in backend/.env
-    # (git-ignored); see .env.example for the shape.
-    # Render (and most managed Postgres providers) hand out URLs such as
-    # `postgres://...` or `postgresql://...`. Normalise them to the pg8000
-    # driver so the same code runs locally and on Render without edits.
+    # Put the real DATABASE_URL in backend/.env (git ignored), see .env.example.
+    # Hosts like Render hand out postgres:// URLs, so the scheme is normalised
+    # to the pg8000 driver below and the same string works locally and in prod.
     database_url: str = "postgresql+pg8000://postgres@127.0.0.1:5432/dilp"
     database_echo: bool = False
 
@@ -62,14 +59,13 @@ class Settings(BaseSettings):
     ]
 
     # --- AI tutor ---
-    # OpenAI-compatible endpoint. The key is read from the environment (or
-    # backend/.env); it is never sent to the browser. Without it the tutor route
-    # answers 503 and the frontend uses its lesson-grounded offline answer.
+    # Key stays on the server, it is never sent to the browser. Without it the
+    # tutor route answers 503 and the frontend falls back to a local answer.
     ai_base_url: str = "https://api.openai.com/v1"
     ai_model: str = "gpt-4o-mini"
     openai_api_key: str = ""
 
-    # --- gamification defaults (overridable per track via platform_settings) ---
+    # --- gamification defaults (can be overridden per track) ---
     learning_days_per_week: int = 4  # Monday to Thursday
     default_lesson_xp: int = 20
     default_practice_xp: int = 10
@@ -81,7 +77,7 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    """Cached accessor so settings are parsed once per process."""
+    """Parsed once and cached."""
     return Settings()
 
 

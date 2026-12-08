@@ -1,4 +1,4 @@
-"""Check a running DILP deployment end to end.
+"""Quick check that a deployment is actually working.
 
 Usage:
     python scripts/verify_deploy.py https://your-backend.onrender.com
@@ -8,17 +8,16 @@ Usage:
 Optional:
     --email / --password   account used for the sign-in check
 
-Checks performed:
-    1. GET /                 -> backend answers (JSON index, or the app when
-                                the backend also serves the built frontend)
-    2. GET /docs             -> Swagger UI is available
-    3. GET /api/v1/health    -> status ok and database ok  (proves the DB works)
-    4. GET /api/v1/tracks    -> seeded curriculum is present
-    5. POST /api/v1/auth/login -> demo account signs in and returns a token
-    6. --frontend only:  GET / and GET /login on the static site return HTML
+Checks:
+    1. GET /                    backend answers (API index, or the app if the
+                                backend also serves the built frontend)
+    2. GET /docs                Swagger UI is there
+    3. GET /api/v1/health       status and database are ok
+    4. GET /api/v1/tracks       seeded tracks exist
+    5. POST /api/v1/auth/login  demo account signs in and gets a token
+    6. --frontend               / and /login on the static site return HTML
 
-Exit code 0 means every check passed. Anything else means at least one failed.
-Only the standard library is used, so it runs anywhere Python does.
+Exit code 0 means all checks passed. Standard library only, no installs.
 """
 
 from __future__ import annotations
