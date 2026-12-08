@@ -1,13 +1,24 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
+import {
+  loginRequest,
+  logoutRequest,
+  meRequest,
+  registerRequest,
+  saveTokens,
+} from "../lib/authApi";
+import type { ApiUser } from "../lib/authApi";
 import { createDemoSnapshot, createSnapshot } from "../data/seed";
 import type { TrackId } from "../types/landing";
 
 /**
- * Local account store for the prototype. Accounts, the active session and the
- * pending application live in localStorage so signing out and back in keeps
- * each learner's progress separate. The shape mirrors the future user API.
+ * Account state for the app.
+ *
+ * Signing in and signing up go to the FastAPI backend; the tokens it returns
+ * are stored so a reload can resume the session. Lesson progress is still kept
+ * per account in localStorage, keyed by the API user id, and the demo account
+ * stays local because it carries prepared three-month history.
  */
 
 const ACCOUNTS_KEY = "dilp.accounts.v1";
@@ -43,11 +54,34 @@ export interface SignupInput {
   photo?: string;
 }
 
+export interface AuthResult {
+  ok: boolean;
+  error?: string;
+}
+
 export const DEMO_EMAIL = "rhema@dilp.demo";
 export const DEMO_PASSWORD = "rhema1234";
 
 export const DEFAULT_TRACK: TrackId = "frontend";
 export const COHORT = "Cohort 2";
+
+/** Track ids in this app and the slugs the API stores. */
+const TRACK_SLUGS: Record<TrackId, string> = {
+  frontend: "frontend-development",
+  backend: "backend-development",
+  data: "data-analysis",
+  product: "product-design",
+  cyber: "cybersecurity",
+};
+
+function slugFor(trackId: TrackId): string {
+  return TRACK_SLUGS[trackId];
+}
+
+function trackForSlug(slug: string | null | undefined): TrackId | undefined {
+  const ids = Object.keys(TRACK_SLUGS) as TrackId[];
+  return ids.find((id) => TRACK_SLUGS[id] === slug);
+}
 
 /** One progress key per account, so learners never overwrite each other. */
 export function learnerStorageKey(accountId: string): string {
@@ -126,9 +160,12 @@ export function writePendingSignup(input: SignupInput | null): void {
   }
 }
 
-function createId(email: string): string {
-  const slug = email.split("@")[0].replace(/[^a-z0-9]/gi, "").toLowerCase();
-  return `${slug || "learner"}-${Date.now().toString(36)}`;
+/** Cached copy of the account so the profile photo and avatar survive a reload. */
+function cacheAccount(account: Account): void {
+  const accounts = readAccounts();
+  const index = accounts.findIndex((item) => item.id === account.id);
+  if (index === -1) writeAccounts([...accounts, account]);
+  else writeAccounts(accounts.map((item) => (item.id === account.id ? account : item)));
 }
 
 /**
@@ -142,6 +179,15 @@ function seedProgress(account: Account): void {
       learnerStorageKey(account.id),
       JSON.stringify(createSnapshot(account.trackId, false, account)),
     );
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Keeps the progress a returning learner already has and only fills gaps. */
+function ensureProgress(account: Account): void {
+  try {
+    if (!window.localStorage.getItem(learnerStorageKey(account.id))) seedProgress(account);
   } catch {
     /* ignore */
   }
@@ -189,12 +235,37 @@ export function resetDemoAccount(): void {
   writeDemoSnapshot(account);
 }
 
+/** Maps the API user onto the account shape the screens already use. */
+function accountFromApi(user: ApiUser, previous?: Account): Account {
+  const [firstName = "", ...rest] = user.full_name.trim().split(/\s+/);
+  const gender = previous?.gender ?? "female";
+  return {
+    id: String(user.id),
+    firstName,
+    lastName: rest.join(" "),
+    name: user.full_name,
+    email: user.email.toLowerCase(),
+    password: "",
+    gender,
+    avatarModel: previous?.avatarModel ?? gender,
+    photo: previous?.photo,
+    trackId: trackForSlug(user.selected_track_slug) ?? previous?.trackId ?? DEFAULT_TRACK,
+    cohort: previous?.cohort ?? COHORT,
+    joined: (user.created_at ?? "").slice(0, 10) || new Date().toISOString().slice(0, 10),
+    plan: "sponsored",
+  };
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : "Something went wrong. Try again.";
+}
+
 interface AuthContextValue {
   account: Account | null;
   pendingSignup: SignupInput | null;
-  signIn: (email: string, password: string) => { ok: boolean; error?: string };
+  signIn: (email: string, password: string) => Promise<AuthResult>;
   startSignup: (input: SignupInput) => void;
-  completeSignup: (trackId: TrackId) => Account | null;
+  completeSignup: (trackId: TrackId) => Promise<AuthResult>;
   exploreDemo: () => Account;
   signOut: () => void;
   /** Persists profile changes for the signed-in learner. */
@@ -214,20 +285,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<Account | null>(accountForSession);
   const [pendingSignup, setPendingSignup] = useState<SignupInput | null>(readPendingSignup);
 
-  const signIn = useCallback((email: string, password: string) => {
-    const accounts = readAccounts();
-    const found = accounts.find(
-      (item) => item.email.toLowerCase() === email.trim().toLowerCase(),
-    );
-    if (!found) {
-      return { ok: false, error: "No DILP account matches that email address." };
+  /** Resumes a backend session when only the tokens survived a reload. */
+  useEffect(() => {
+    if (account) return;
+    let cancelled = false;
+    void (async () => {
+      const user = await meRequest();
+      if (!user || cancelled) return;
+      const cached = readAccounts().find((item) => item.id === String(user.id));
+      const next = accountFromApi(user, cached);
+      cacheAccount(next);
+      ensureProgress(next);
+      writeSession(next.id);
+      setAccount(next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // The session is only resumed once, on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const signIn = useCallback(async (email: string, password: string): Promise<AuthResult> => {
+    const clean = email.trim().toLowerCase();
+
+    // The demo account is local: it carries prepared history that no API user has.
+    if (clean === DEMO_EMAIL && password === DEMO_PASSWORD) {
+      const demo = ensureDemoAccount();
+      writeSession(demo.id);
+      setAccount(demo);
+      return { ok: true };
     }
-    if (found.password !== password) {
-      return { ok: false, error: "That password does not match this account." };
+
+    try {
+      const payload = await loginRequest(clean, password);
+      const cached = readAccounts().find((item) => item.email === clean);
+      const next = accountFromApi(payload.user, cached);
+      saveTokens(payload.tokens);
+      cacheAccount(next);
+      ensureProgress(next);
+      writeSession(next.id);
+      setAccount(next);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: messageOf(error) };
     }
-    writeSession(found.id);
-    setAccount(found);
-    return { ok: true };
   }, []);
 
   const startSignup = useCallback((input: SignupInput) => {
@@ -235,52 +337,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPendingSignup(input);
   }, []);
 
-  const completeSignup = useCallback((trackId: TrackId) => {
+  const completeSignup = useCallback(async (trackId: TrackId): Promise<AuthResult> => {
     const pending = readPendingSignup();
-    if (!pending) return null;
+    if (!pending) return { ok: false, error: "Your application details are missing. Start again." };
 
-    const email = pending.email.trim().toLowerCase();
-    const accounts = readAccounts();
-    const duplicate = accounts.find((item) => item.email.toLowerCase() === email);
-
-    const account: Account =
-      duplicate ?? {
-        id: createId(email),
-        firstName: pending.firstName.trim(),
-        lastName: pending.lastName.trim(),
-        name: `${pending.firstName.trim()} ${pending.lastName.trim()}`.trim(),
-        email,
+    try {
+      const payload = await registerRequest({
+        email: pending.email.trim(),
+        full_name: `${pending.firstName.trim()} ${pending.lastName.trim()}`.trim(),
         password: pending.password,
-        gender: pending.gender,
-        avatarModel: pending.gender,
-        photo: pending.photo,
-        trackId,
-        cohort: COHORT,
-        joined: new Date().toISOString().slice(0, 10),
-        plan: "sponsored",
-      };
+        selected_track_slug: slugFor(trackId),
+      });
 
-    account.trackId = trackId;
+      const next = accountFromApi(payload.user);
+      // The API does not store the avatar choices, so keep them on the account.
+      next.gender = pending.gender;
+      next.avatarModel = pending.gender;
+      next.photo = pending.photo;
+      next.trackId = trackId;
+      next.plan = "sponsored";
 
-    if (!duplicate) {
-      writeAccounts([...accounts, account]);
-      seedProgress(account);
-    } else {
-      // A returning email keeps the progress it already has; only a missing
-      // snapshot is initialised, so signing the form again cannot wipe a journey.
-      writeAccounts(accounts.map((item) => (item.id === account.id ? account : item)));
-      try {
-        if (!window.localStorage.getItem(learnerStorageKey(account.id))) seedProgress(account);
-      } catch {
-        /* ignore */
-      }
+      saveTokens(payload.tokens);
+      cacheAccount(next);
+      seedProgress(next);
+      writePendingSignup(null);
+      setPendingSignup(null);
+      writeSession(next.id);
+      setAccount(next);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: messageOf(error) };
     }
-
-    writePendingSignup(null);
-    setPendingSignup(null);
-    writeSession(account.id);
-    setAccount(account);
-    return account;
   }, []);
 
   const exploreDemo = useCallback(() => {
@@ -291,6 +378,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(() => {
+    void logoutRequest();
     writeSession(null);
     setAccount(null);
   }, []);

@@ -23,6 +23,8 @@ export default function ChooseTrackPage() {
     return tracks.some((track) => track.id === preset) ? (preset as TrackId) : "";
   });
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const { pendingSignup, completeSignup } = useAuth();
 
   const selectedTrack = tracks.find((track) => track.id === selected);
@@ -34,6 +36,28 @@ export default function ChooseTrackPage() {
       event.preventDefault();
       selectTrack(id);
     }
+  };
+
+  const confirmTrack = async () => {
+    if (!selected) return;
+    if (!pendingSignup) {
+      setConfirmOpen(false);
+      navigate(`/signup?track=${selected}`);
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    const result = await completeSignup(selected);
+    setBusy(false);
+
+    if (!result.ok) {
+      setError(result.error ?? "Your account could not be created. Try again.");
+      return;
+    }
+
+    setConfirmOpen(false);
+    navigate("/dashboard");
   };
 
   const handleApplyNow = () => {
@@ -197,22 +221,14 @@ export default function ChooseTrackPage() {
           Your dashboard already holds the lessons, practice sets, project briefs and Boss Levels
           for {selectedTrack?.name} — starting with week 1.
         </p>
+        {error && (
+          <p className="auth__error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="pick__confirm-actions">
-          <Button
-            variant="gold"
-            onClick={() => {
-              if (!selected) return;
-              if (!pendingSignup) {
-                setConfirmOpen(false);
-                navigate(`/signup?track=${selected}`);
-                return;
-              }
-              completeSignup(selected);
-              setConfirmOpen(false);
-              navigate("/dashboard");
-            }}
-          >
-            Go to my dashboard
+          <Button variant="gold" onClick={confirmTrack} disabled={busy}>
+            {busy ? "Creating your account…" : "Go to my dashboard"}
           </Button>
           <Button
             variant="secondary"

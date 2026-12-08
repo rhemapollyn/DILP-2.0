@@ -15,8 +15,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!emailPattern.test(email.trim())) {
       setError("Enter the email address you registered with.");
@@ -27,7 +28,10 @@ export default function LoginPage() {
       return;
     }
 
-    const result = signIn(email, password);
+    setBusy(true);
+    const result = await signIn(email, password);
+    setBusy(false);
+
     if (!result.ok) {
       setError(result.error ?? "Those details did not work.");
       return;
@@ -108,8 +112,8 @@ export default function LoginPage() {
               </p>
             )}
 
-            <Button type="submit" variant="gold" block className="auth__submit">
-              Sign in
+            <Button type="submit" variant="gold" block className="auth__submit" disabled={busy}>
+              {busy ? "Signing in…" : "Sign in"}
             </Button>
           </form>
 

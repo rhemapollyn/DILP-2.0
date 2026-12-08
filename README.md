@@ -92,7 +92,7 @@ Vite proxies `/api` to `http://127.0.0.1:8000`, so there is no CORS setup needed
 
 ## Demo accounts
 
-Created by the seed script. Local use only.
+Created by the seed script. The web app signs in against the API with them, so they work on the deployed site as well as locally.
 
 | Role | Email | Password |
 |---|---|---|
@@ -176,7 +176,7 @@ Three resources: a Postgres database, a Python web service for the API, and a st
 
 1. **New → Static Site**, same repo.
 2. **Root Directory** `frontend`, **Build Command** `npm install && npm run build`, **Publish Directory** `dist`.
-3. Environment variable `VITE_API_BASE_URL` set to `https://your-backend.onrender.com`. It is compiled into the bundle, so set it before building.
+3. Environment variable `VITE_API_BASE_URL` set to `https://your-backend.onrender.com`. It is compiled into the bundle, so set it before building. If it is missing, the app falls back to `https://dilp-api.onrender.com` when it is served from an `onrender.com` host.
 4. Redirect/rewrite `/*` to `/index.html` with action **Rewrite**, otherwise opening `/login` directly gives a 404.
 5. Deploy and open the site. The app loads and calls the backend cross origin, which is what `CORS_ORIGINS` is for.
 
