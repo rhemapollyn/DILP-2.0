@@ -7,6 +7,3 @@ frontend/dist
 .env
 .env.*
 *.sqlite3
-.logs
-.freebuff
-.cloud-attachments
