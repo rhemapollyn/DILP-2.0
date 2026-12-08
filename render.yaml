@@ -1,54 +1,31 @@
 # Render Blueprint for the DILP learning platform.
 #
 # Deploy: Render dashboard -> New -> Blueprint -> select this repo.
-# After first deploy, set the secrets marked below in the dashboard
-# (OPENAI_API_KEY, and rotate SECRET_KEY if you prefer your own).
-
-databases:
-  - name: dilp-db
-    databaseName: dilp
-    user: dilp
-    plan: free
+# One web service serves the React frontend AND the API on the same URL.
+#
+# Set these in the Render dashboard after the first deploy (never commit them):
+#   DATABASE_URL   -> your Supabase connection string (Session pooler, port 5432)
+#   OPENAI_API_KEY -> optional, enables the AI tutor
 
 services:
   - type: web
-    name: dilp-api
-    runtime: python
-    rootDir: backend
-    # Render provides $PORT. Migrate + seed on every boot (idempotent seed).
-    buildCommand: pip install -r requirements.txt
-    startCommand: alembic upgrade head && python -m app.db.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    name: dilp
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/v1/health
     envVars:
-      - key: PYTHON_VERSION
-        value: "3.13.0"
       - key: ENVIRONMENT
         value: production
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
-        fromDatabase:
-          name: dilp-db
-          property: connectionString
-      - key: CORS_ORIGINS
-        # Replace with your actual frontend origin after the static site is created.
-        value: '["https://dilp-web.onrender.com"]'
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
       - key: AI_BASE_URL
         value: "https://api.openai.com/v1"
-      # Set this in the Render dashboard (never commit it):
-      # - key: OPENAI_API_KEY
-      #   sync: false
-
-  - type: web
-    name: dilp-web
-    runtime: static
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    staticPublishPath: dist
-    envVars:
-      - key: VITE_API_BASE_URL
-        # Must match the backend service URL above.
-        value: "https://dilp-api.onrender.com"
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
+      # Only needed if the frontend is ever hosted on a different origin.
+      # Same-origin deployment needs no CORS entry.
+      - key: CORS_ORIGINS
+        value: '[]'

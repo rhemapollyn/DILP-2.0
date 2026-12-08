@@ -151,6 +151,38 @@ their own schema, so the development database is never touched.
 
 ---
 
+## Deployment (one service, one URL)
+
+The backend serves the built React app as well as the API, so a single URL shows
+the site and `/api/v1/*` serves the data. `Dockerfile` builds the frontend and
+bundles it with FastAPI; `render.yaml` deploys that image to Render.
+
+### 1. Supabase database
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Open **Project Settings → Database → Connection string** and copy the
+   **Session pooler** URI (port `5432`). It looks like:
+   `postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres`
+3. Use it as `DATABASE_URL`. The app adds the `pg8000` driver and TLS for any
+   remote host automatically, and strips `?pgbouncer=true`, so the string can be
+   pasted unchanged.
+
+### 2. Backend + frontend
+
+1. Render dashboard → **New → Blueprint** → select this repo (uses `render.yaml`).
+2. In the service's **Environment** tab set:
+   - `DATABASE_URL` — the Supabase Session pooler URI
+   - `OPENAI_API_KEY` — optional, enables the AI tutor
+3. Deploy. On boot the container runs `alembic upgrade head` and the idempotent
+   seed, then starts uvicorn on `$PORT`.
+4. Open the service URL — that is the app. `/docs` is still the API reference and
+   `/api/v1/health` reports database connectivity.
+
+Any Docker host works the same way: `docker build -t dilp .` then
+`docker run -p 8000:8000 -e DATABASE_URL=... -e SECRET_KEY=... dilp`.
+
+---
+
 ## Brand assets
 
 The three supplied files at the repository root are never modified. Web-ready

@@ -35,6 +35,15 @@ def prepare_database_url(url: str) -> tuple[str, dict]:
     params = parse_qs(parsed.query, keep_blank_values=True)
     sslmode_values = params.pop("sslmode", [])
     sslmode = (sslmode_values[0] if sslmode_values else "").lower()
+    # Supabase/Prisma URLs sometimes carry parameters pg8000 cannot accept.
+    params.pop("pgbouncer", None)
+
+    # Managed providers (Supabase, Neon, Render) require TLS but do not always
+    # put sslmode in the connection string, so default to TLS for any host that
+    # is not on this machine.
+    host = (parsed.hostname or "").lower()
+    if not sslmode and host and host not in {"localhost", "127.0.0.1", "::1", "0.0.0.0"}:
+        sslmode = "require"
 
     new_query = urlencode({k: v[0] if len(v) == 1 else v for k, v in params.items()})
     clean_url = urlunparse(parsed._replace(query=new_query))

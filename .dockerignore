@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+.git
+.venv
+**/__pycache__
+frontend/dist
+.env
+.env.*
+*.sqlite3
+.logs
+.freebuff
+.cloud-attachments
