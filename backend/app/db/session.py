@@ -35,12 +35,28 @@ def prepare_database_url(url: str) -> tuple[str, dict]:
     params = parse_qs(parsed.query, keep_blank_values=True)
     sslmode_values = params.pop("sslmode", [])
     sslmode = (sslmode_values[0] if sslmode_values else "").lower()
-    # Supabase/Prisma URLs sometimes carry parameters pg8000 cannot accept.
-    params.pop("pgbouncer", None)
 
-    # Managed providers (Supabase, Neon, Render) require TLS but do not always
-    # put sslmode in the connection string, so default to TLS for any host that
-    # is not on this machine.
+    # Managed-database connection strings carry parameters that libpq knows
+    # about but pg8000 does not accept: passing them straight through makes the
+    # driver raise ``TypeError: connect() got an unexpected keyword argument``
+    # on the very first query. Drop them and rely on the ssl_context below.
+    for unsupported in (
+        "pgbouncer",
+        "connection_limit",
+        "connect_timeout",
+        "pool_timeout",
+        "socket_timeout",
+        "ssl",
+        "sslaccept",
+        "sslrootcert",
+        "statement_cache_size",
+        "schema",
+    ):
+        params.pop(unsupported, None)
+
+    # Managed providers (Render, Neon, Heroku) require TLS but do not always put
+    # sslmode in the connection string, so default to TLS for any host that is
+    # not on this machine.
     host = (parsed.hostname or "").lower()
     if not sslmode and host and host not in {"localhost", "127.0.0.1", "::1", "0.0.0.0"}:
         sslmode = "require"
@@ -49,7 +65,7 @@ def prepare_database_url(url: str) -> tuple[str, dict]:
     clean_url = urlunparse(parsed._replace(query=new_query))
 
     connect_args: dict = {}
-    if sslmode in {"require", "prefer", "verify-ca", "verify-full"}:
+    if sslmode in {"require", "prefer", "verify-ca", "verify-full", "true", "1"}:
         if sslmode in {"verify-ca", "verify-full"}:
             context = ssl.create_default_context()
         else:

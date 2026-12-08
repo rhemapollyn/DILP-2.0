@@ -151,34 +151,71 @@ their own schema, so the development database is never touched.
 
 ---
 
-## Deployment (one service, one URL)
+## Deployment on Render (backend and frontend as two services)
 
-The backend serves the built React app as well as the API, so a single URL shows
-the site and `/api/v1/*` serves the data. `Dockerfile` builds the frontend and
-bundles it with FastAPI; `render.yaml` deploys that image to Render.
+Three resources: a Postgres database, a Python web service for the API, and a
+static site for the React build. The backend owns `/api/v1/*`, `/docs` and
+`/openapi.json`; the frontend is plain static files and talks to the backend
+through `VITE_API_BASE_URL`.
 
-### 1. Supabase database
+`render.yaml` describes all three, so **New → Blueprint → select this repo**
+creates them in one go. The manual equivalent is below.
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Open **Project Settings → Database → Connection string** and copy the
-   **Session pooler** URI (port `5432`). It looks like:
-   `postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres`
-3. Use it as `DATABASE_URL`. The app adds the `pg8000` driver and TLS for any
-   remote host automatically, and strips `?pgbouncer=true`, so the string can be
-   pasted unchanged.
+### 1. Database
 
-### 2. Backend + frontend
+1. Render dashboard → **New → Postgres**, free plan, name `dilp-db`.
+2. After it is available, copy its **Internal Database URL** (same region as the
+   backend). It looks like
+   `postgresql://dilp:...@dpg-xxxxxxxx-a.oregon-postgres.render.com/dilp`.
+3. Paste it as `DATABASE_URL` on the backend service. The app adds the `pg8000`
+   driver, enables TLS for any non-local host and strips parameters the driver
+   cannot accept, so no edits to the string are needed.
 
-1. Render dashboard → **New → Blueprint** → select this repo (uses `render.yaml`).
-2. In the service's **Environment** tab set:
-   - `DATABASE_URL` — the Supabase Session pooler URI
+### 2. Backend service (API + Swagger)
+
+1. **New → Web Service** → connect this repo.
+2. Language **Python 3**, **Root Directory** `backend`,
+   **Build Command** `pip install -r requirements.txt`,
+   **Start Command**
+   `alembic upgrade head && python -m app.db.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+3. **Environment** variables:
+   - `DATABASE_URL` — the database URL from step 1
+   - `SECRET_KEY` — a long random string (or let the blueprint generate one)
+   - `ENVIRONMENT` — `production`
+   - `CORS_ORIGINS` — `["https://your-frontend.onrender.com"]`
    - `OPENAI_API_KEY` — optional, enables the AI tutor
-3. Deploy. On boot the container runs `alembic upgrade head` and the idempotent
-   seed, then starts uvicorn on `$PORT`.
-4. Open the service URL — that is the app. `/docs` is still the API reference and
-   `/api/v1/health` reports database connectivity.
+4. **Health Check Path** `/api/v1/health`.
+5. Deploy. Startup runs the migrations and the idempotent seed before serving.
+6. Verify: `https://your-backend.onrender.com/docs` is the Swagger UI and
+   `/api/v1/health` reports `"database": "ok"`.
 
-Any Docker host works the same way: `docker build -t dilp .` then
+### 3. Frontend static site
+
+1. **New → Static Site** → same repo.
+2. **Root Directory** `frontend`, **Build Command** `npm install && npm run build`,
+   **Publish Directory** `dist`.
+3. **Environment**: `VITE_API_BASE_URL` = `https://your-backend.onrender.com`.
+   It is compiled into the bundle, so it must be set before the build.
+4. **Redirects/Rewrites**: source `/*` → destination `/index.html`, action
+   **Rewrite**. Without it, opening `/login` directly returns 404.
+5. Deploy, then open the static site URL. The React app loads and calls the
+   backend cross-origin (this is what `CORS_ORIGINS` covers).
+
+### 4. Check the deployment
+
+```
+backend\.venv\Scripts\python.exe scripts\verify_deploy.py https://your-backend.onrender.com
+```
+
+It checks the API root, `/docs`, database health, the seeded tracks and a demo
+login, and prints what is wrong when a step fails. Add `--frontend
+https://your-frontend.onrender.com` to check the static site too.
+
+### One-service alternative
+
+`Dockerfile` builds the frontend and serves it from FastAPI on a single URL
+(no CORS, no `VITE_API_BASE_URL`). Any Docker host works:
+`docker build -t dilp .` then
 `docker run -p 8000:8000 -e DATABASE_URL=... -e SECRET_KEY=... dilp`.
 
 ---
