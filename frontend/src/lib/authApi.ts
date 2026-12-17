@@ -60,12 +60,18 @@ export function clearTokens(): void {
   }
 }
 
-function accessToken(): string | null {
+export function cachedAccessToken(): string | null {
   try {
     return window.localStorage.getItem(ACCESS_KEY);
   } catch {
     return null;
   }
+}
+
+/** Exchanges the stored refresh token for a new pair. */
+export async function refreshAccessToken(): Promise<boolean> {
+  const payload = await refreshRequest();
+  return payload !== null;
 }
 
 function refreshToken(): string | null {
@@ -150,7 +156,7 @@ async function fetchMe(token: string): Promise<Response> {
 
 /** Reads the signed-in account, refreshing the access token once if needed. */
 export async function meRequest(): Promise<ApiUser | null> {
-  const token = accessToken();
+  const token = cachedAccessToken();
   if (!token) return null;
 
   let response = await fetchMe(token);
@@ -168,7 +174,7 @@ export async function meRequest(): Promise<ApiUser | null> {
 
 /** Stateless on the server: the client just discards its tokens. */
 export async function logoutRequest(): Promise<void> {
-  const token = accessToken();
+  const token = cachedAccessToken();
   try {
     if (token) {
       await call("/api/v1/auth/logout", {
