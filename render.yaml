@@ -1,16 +1,15 @@
-# Render Blueprint for the DILP learning platform.
+# Render Blueprint for the DILP backend.
 #
 # Deploy: Render dashboard -> New -> Blueprint -> select this repo.
 #
-# It creates three resources:
-#   dilp-db        Postgres database (free tier)
-#   dilp-api       FastAPI backend; serves /api/v1/* and Swagger at /docs
-#   dilp-frontend  static build of the React app
+# It creates two resources:
+#   dilp-db   Postgres database (free tier)
+#   dilp-api  FastAPI backend; serves /api/v1/* and Swagger at /docs
 #
-# The two services find each other by name: the frontend is built with
-# VITE_API_BASE_URL pointing at the backend, and the backend allows the
-# frontend's origin through CORS. If Render gives a service a different name
-# (names are global, so a suffix may be added), update BOTH values below.
+# The frontend is hosted separately on Vercel (repo DILP-2.0-frontend).
+# Set CORS_ORIGINS to that Vercel address as a JSON array and FRONTEND_URL to
+# the same address, so the browser can call the API and reset links point to
+# the right site.
 
 databases:
   - name: dilp-db
@@ -18,7 +17,6 @@ databases:
     plan: free
 
 services:
-  # --- backend: the API and its Swagger UI --------------------------------
   - type: web
     name: dilp-api
     runtime: python
@@ -38,25 +36,25 @@ services:
         fromDatabase:
           name: dilp-db
           property: connectionString
-      # Must list the frontend origin, or the browser blocks every API call.
+      # JSON array of allowed browser origins, e.g.
+      # ["https://dilp-frontend.vercel.app"]
       - key: CORS_ORIGINS
-        value: '["https://dilp-frontend.onrender.com"]'
+        sync: false
+      # Public frontend address, used in password reset links.
+      - key: FRONTEND_URL
+        sync: false
+      # Google sign-in (Google Cloud console, OAuth web client).
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # Gmail SMTP for password reset email.
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # Optional, turns on the AI tutor.
       - key: OPENAI_API_KEY
         sync: false
-
-  # --- frontend: the static React build -----------------------------------
-  - type: web
-    name: dilp-frontend
-    runtime: static
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    staticPublishPath: ./dist
-    envVars:
-      # Baked into the bundle at build time: must be the backend URL.
-      - key: VITE_API_BASE_URL
-        value: https://dilp-api.onrender.com
-    routes:
-      # Single-page app: every path is handled by React Router.
-      - type: rewrite
-        source: /*
-        destination: /index.html

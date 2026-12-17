@@ -146,47 +146,59 @@ The suite covers health, registration, duplicate email, weak password, password 
 
 ---
 
-## Deploying on Render
+## Deploying
 
-Three resources: a Postgres database, a Python web service for the API, and a static site for the React build. The backend serves `/api/v1/*`, `/docs` and `/openapi.json`. The frontend is static files and reaches the backend through `VITE_API_BASE_URL`.
+The frontend and the backend are hosted separately.
 
-`render.yaml` describes all three, so **New → Blueprint → pick this repo** creates them together. Doing it by hand:
+- **Frontend**: Vercel, from its own repo (`DILP-2.0-frontend`), built from the `frontend/` folder.
+- **Backend**: Render, from this repo, built from the `backend/` folder.
 
-### 1. Database
+`vercel.json` is in `frontend/`, and `render.yaml` describes the database and the API. The frontend calls the API through `VITE_API_BASE_URL`, so the backend must allow the Vercel address in `CORS_ORIGINS`.
 
-1. **New → Postgres**, free plan, name `dilp-db`.
-2. When it is ready, copy the **Internal Database URL** (keep the same region as the backend). It looks like `postgresql://dilp:...@dpg-xxxxxxxx-a.oregon-postgres.render.com/dilp`.
-3. Paste it into `DATABASE_URL` on the backend service. The app adds the `pg8000` driver, enables TLS for non-local hosts and removes parameters the driver does not accept, so the string can be used as it is.
+### 1. Frontend on Vercel
 
-### 2. Backend web service
+The `frontend/` folder works as a repo on its own. The local branch `frontend-standalone` contains only that folder:
 
-1. **New → Web Service**, connect the repo.
-2. Language **Python 3**, **Root Directory** `backend`, **Build Command** `pip install -r requirements.txt`, **Start Command** `alembic upgrade head && python -m app.db.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+1. Create an empty repo on GitHub, `DILP-2.0-frontend`.
+2. Push the branch to it:
+   ```
+   git push https://github.com/rhemapollyn/DILP-2.0-frontend.git frontend-standalone:main
+   ```
+3. On vercel.com: **Add New → Project**, pick the new repo.
+4. Framework preset **Vite**. Build command `npm run build`. Output directory `dist`. Root directory is the repo root.
+5. Add environment variables:
+   - `VITE_API_BASE_URL` = `https://dilp-api.onrender.com`
+   - `VITE_GOOGLE_CLIENT_ID` = your Google OAuth client ID
+   - `VITE_ADMIN_EMAIL`, `VITE_ADMIN_PASSWORD` if the admin area needs them
+6. Deploy. `vercel.json` already rewrites every route to `index.html`, so opening `/login` directly works.
+7. Add the Vercel address to Google Cloud console → OAuth client → Authorized JavaScript origins.
+8. After any change in `frontend/`, rebuild the branch with `git subtree split --prefix=frontend -b frontend-standalone` and push again.
+
+### 2. Backend on Render
+
+1. **New → Postgres**, free plan, name `dilp-db`. Copy the Internal Database URL.
+2. **New → Web Service**, connect this repo. **Root Directory** `backend`, **Build Command** `pip install -r requirements.txt`, **Start Command** `alembic upgrade head && python -m app.db.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 3. Environment variables:
    - `DATABASE_URL` from step 1
    - `SECRET_KEY` a long random string
-   - `ENVIRONMENT` set to `production`
-   - `CORS_ORIGINS` set to `["https://your-frontend.onrender.com"]` (this is JSON, the quotes matter)
+   - `ENVIRONMENT` `production`
+   - `CORS_ORIGINS` = `["https://your-site.vercel.app"]` (JSON; the quotes matter)
+   - `FRONTEND_URL` = `https://your-site.vercel.app`
+   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` for Google sign-in
+   - `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM` for password reset email
    - `OPENAI_API_KEY`, optional, turns on the AI tutor
 4. Health check path `/api/v1/health`.
 5. Deploy. Startup runs the migrations and the seed before serving.
-6. Check `https://your-backend.onrender.com/docs` and `/api/v1/health`, which should report `"database": "ok"`.
 
-### 3. Frontend static site
+The same variables work in `render.yaml`: **New → Blueprint → pick this repo** creates the database and the API, and asks for the values marked `sync: false`.
 
-1. **New → Static Site**, same repo.
-2. **Root Directory** `frontend`, **Build Command** `npm install && npm run build`, **Publish Directory** `dist`.
-3. Environment variable `VITE_API_BASE_URL` set to `https://your-backend.onrender.com`. It is compiled into the bundle, so set it before building. If it is missing, the app falls back to `https://dilp-api.onrender.com` when it is served from an `onrender.com` host.
-4. Redirect/rewrite `/*` to `/index.html` with action **Rewrite**, otherwise opening `/login` directly gives a 404.
-5. Deploy and open the site. The app loads and calls the backend cross origin, which is what `CORS_ORIGINS` is for.
-
-### 4. Check that it works
+### 3. Check that it works
 
 ```
 backend\.venv\Scripts\python.exe scripts\verify_deploy.py https://your-backend.onrender.com
 ```
 
-It checks the API root, `/docs`, database health, the seeded tracks and a demo login, and says what failed. Add `--frontend https://your-frontend.onrender.com` to check the static site as well.
+It checks the API root, `/docs`, database health, the seeded tracks and a demo login, and says what failed.
 
 ### One service instead
 
