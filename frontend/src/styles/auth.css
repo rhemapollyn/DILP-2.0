@@ -318,6 +318,18 @@
   outline-offset: 2px;
 }
 
+/* ------------------------------------------------------- google sign-in */
+
+.auth__google-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.auth__google {
+  min-height: 44px;
+}
+
 /* ------------------------------------------------------- demo & switching */
 
 .auth__divider {

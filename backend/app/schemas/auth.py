@@ -86,6 +86,10 @@ class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=10)
 
 
+class GoogleLoginRequest(BaseModel):
+    id_token: str = Field(min_length=20, max_length=4096)
+
+
 class ForgotPasswordRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
 
@@ -97,9 +101,7 @@ class ForgotPasswordRequest(BaseModel):
 
 class ForgotPasswordResponse(BaseModel):
     message: str
-    # Development delivery only: no mail service is configured, so the reset
-    # link is returned here. A production deployment must deliver it by email
-    # and never include it in the response.
+    # Only filled when email delivery is off and this is not production.
     dev_token: str | None = None
 
 

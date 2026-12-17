@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.config import settings
 from app.core.security import decode_token
 from app.db.session import get_db
 from app.models.user import User
@@ -13,6 +14,7 @@ from app.schemas.auth import (
     AuthResponse,
     ForgotPasswordRequest,
     ForgotPasswordResponse,
+    GoogleLoginRequest,
     LoginRequest,
     LogoutRequest,
     RefreshRequest,
@@ -20,7 +22,7 @@ from app.schemas.auth import (
     ResetPasswordRequest,
     UserRead,
 )
-from app.services import auth_service
+from app.services import auth_service, email_service, google_auth
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -42,6 +44,13 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
     return AuthResponse(user=UserRead.from_user(user), tokens=tokens)
 
 
+@router.post("/google", response_model=AuthResponse, summary="Sign in with a Google account")
+def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
+    claims = google_auth.verify_google_id_token(payload.id_token)
+    user, tokens = auth_service.google_sign_in(db, claims)
+    return AuthResponse(user=UserRead.from_user(user), tokens=tokens)
+
+
 @router.post("/refresh", response_model=AuthResponse, summary="Exchange a refresh token")
 def refresh(payload: RefreshRequest, db: Session = Depends(get_db)) -> AuthResponse:
     claims = decode_token(payload.refresh_token, expected_type="refresh")
@@ -58,9 +67,13 @@ def forgot_password(
     payload: ForgotPasswordRequest, db: Session = Depends(get_db)
 ) -> ForgotPasswordResponse:
     token = auth_service.request_password_reset(db, payload.email)
+    if token:
+        link = f"{settings.frontend_url.rstrip('/')}/reset-password?token={token}"
+        email_service.send_password_reset(payload.email.strip().lower(), link)
+    dev_token = token if token and not settings.is_production and not settings.email_enabled else None
     return ForgotPasswordResponse(
-        message="If that address has an account, a reset link has been issued. It expires in 30 minutes.",
-        dev_token=token,
+        message="If that address has an account, a reset link has been sent. It expires in 15 minutes.",
+        dev_token=dev_token,
     )
 
 

@@ -136,6 +136,12 @@ export async function registerRequest(payload: RegisterPayload): Promise<AuthPay
   return authResponse(response);
 }
 
+/** Signs in with the ID token Google Identity Services gives the browser. */
+export async function googleLoginRequest(idToken: string): Promise<AuthPayload> {
+  const response = await call("/api/v1/auth/google", postJson({ id_token: idToken }));
+  return authResponse(response);
+}
+
 async function refreshRequest(): Promise<AuthPayload | null> {
   const token = refreshToken();
   if (!token) return null;

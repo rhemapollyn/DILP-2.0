@@ -157,7 +157,7 @@ def request_password_reset(db: Session, email: str) -> str | None:
         PasswordResetToken(
             user_id=user.id,
             token_hash=hashlib.sha256(raw.encode()).hexdigest(),
-            expires_at=datetime.now(UTC) + timedelta(minutes=30),
+            expires_at=datetime.now(UTC) + timedelta(minutes=15),
         )
     )
     db.commit()
@@ -195,4 +195,52 @@ def refresh_session(db: Session, user_id: int) -> tuple[User, TokenPair]:
     user = db.get(User, user_id)
     if user is None or not user.is_active:
         raise UnauthorizedError("Your session is no longer valid.", code="session_invalid")
+    return user, _issue_tokens(user)
+
+
+def google_sign_in(db: Session, claims: dict) -> tuple[User, TokenPair]:
+    """Sign in with a verified Google account, creating or linking as needed.
+
+    An existing email account is linked to the Google id the first time it is
+    used. The link is permanent while that Google account keeps the address.
+    """
+    import secrets
+
+    sub = str(claims["sub"])
+    email = str(claims["email"]).lower().strip()
+
+    user = db.scalar(select(User).where(User.google_sub == sub))
+    if user is None:
+        user = db.scalar(select(User).where(User.email == email))
+        if user is not None:
+            if user.google_sub and user.google_sub != sub:
+                raise ConflictError(
+                    "That email is linked to a different Google account.", code="google_account_mismatch"
+                )
+            user.google_sub = sub
+        else:
+            full_name = (claims.get("name") or email.split("@", 1)[0]).strip()[:120]
+            user = User(
+                email=email,
+                full_name=full_name,
+                # Random password nobody knows: this account signs in with Google.
+                password_hash=hash_password(secrets.token_urlsafe(32)),
+                avatar_url=(claims.get("picture") or None),
+                google_sub=sub,
+                email_verified_at=datetime.now(UTC),
+            )
+            user.roles.append(_role(db, ROLE_LEARNER))
+            db.add(user)
+            db.flush()
+            db.add(UserLevel(user_id=user.id, total_xp=0, level=1))
+            db.add(Streak(user_id=user.id, current_streak=0, longest_streak=0))
+
+    if not user.is_active:
+        raise ForbiddenError("This account has been deactivated.", code="account_inactive")
+
+    if user.email_verified_at is None:
+        user.email_verified_at = datetime.now(UTC)
+    user.last_login_at = datetime.now(UTC)
+    db.commit()
+    db.refresh(user)
     return user, _issue_tokens(user)

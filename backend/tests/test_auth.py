@@ -165,6 +165,73 @@ def test_invalid_email_is_rejected(client):
     assert response.status_code == 422
 
 
+def test_google_sign_in_creates_then_reuses_account(client, monkeypatch):
+    from app.services import google_auth
+
+    claims = {
+        "sub": "google-123",
+        "email": "ada@gmail.com",
+        "email_verified": "true",
+        "name": "Ada Lovelace",
+    }
+    monkeypatch.setattr(google_auth, "verify_google_id_token", lambda token: claims)
+
+    first = client.post("/api/v1/auth/google", json={"id_token": "x" * 30})
+    assert first.status_code == 200, first.text
+    assert first.json()["user"]["email"] == "ada@gmail.com"
+    assert first.json()["user"]["full_name"] == "Ada Lovelace"
+
+    second = client.post("/api/v1/auth/google", json={"id_token": "y" * 30})
+    assert second.status_code == 200
+    assert second.json()["user"]["id"] == first.json()["user"]["id"]
+
+
+def test_google_sign_in_links_existing_email(client, monkeypatch):
+    from app.services import google_auth
+
+    _register(client, email="amina@example.com")
+    claims = {"sub": "google-999", "email": "amina@example.com", "email_verified": "true"}
+    monkeypatch.setattr(google_auth, "verify_google_id_token", lambda token: claims)
+
+    response = client.post("/api/v1/auth/google", json={"id_token": "z" * 30})
+    assert response.status_code == 200, response.text
+    assert response.json()["user"]["email"] == "amina@example.com"
+
+
+def test_google_sign_in_rejects_bad_token(client, monkeypatch):
+    from app.core.errors import UnauthorizedError
+    from app.services import google_auth
+
+    def reject(token):
+        raise UnauthorizedError("Google sign-in could not be verified.", code="google_token_invalid")
+
+    monkeypatch.setattr(google_auth, "verify_google_id_token", reject)
+    response = client.post("/api/v1/auth/google", json={"id_token": "x" * 30})
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "google_token_invalid"
+
+
+def test_forgot_password_sends_email_when_configured(client, monkeypatch, make_user):
+    from app.core.config import settings
+    from app.services import email_service
+
+    sent = {}
+    monkeypatch.setattr(settings, "smtp_username", "mailer@example.com")
+    monkeypatch.setattr(settings, "smtp_password", "app-password")
+    monkeypatch.setattr(
+        email_service, "send_email", lambda to, subject, body: sent.update(to=to, body=body) or True
+    )
+    make_user()
+
+    known = client.post("/api/v1/auth/forgot-password", json={"email": "learner@example.com"})
+    unknown = client.post("/api/v1/auth/forgot-password", json={"email": "nobody@example.com"})
+    assert known.status_code == 200 and unknown.status_code == 200
+    assert known.json()["message"] == unknown.json()["message"]
+    # With email delivery on, the link must never come back in the response.
+    assert known.json()["dev_token"] is None
+    assert unknown.json()["dev_token"] is None
+
+
 def test_tracks_endpoint_lists_seeded_tracks(client, db):
     from app.models.curriculum import Track
 

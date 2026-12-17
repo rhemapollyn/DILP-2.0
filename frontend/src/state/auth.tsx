@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from "react";
 
 import {
+  googleLoginRequest,
   loginRequest,
   logoutRequest,
   meRequest,
@@ -264,6 +265,7 @@ interface AuthContextValue {
   account: Account | null;
   pendingSignup: SignupInput | null;
   signIn: (email: string, password: string) => Promise<AuthResult>;
+  signInWithGoogle: (idToken: string) => Promise<AuthResult>;
   startSignup: (input: SignupInput) => void;
   completeSignup: (trackId: TrackId) => Promise<AuthResult>;
   exploreDemo: () => Account;
@@ -320,6 +322,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const payload = await loginRequest(clean, password);
       const cached = readAccounts().find((item) => item.email === clean);
+      const next = accountFromApi(payload.user, cached);
+      saveTokens(payload.tokens);
+      cacheAccount(next);
+      ensureProgress(next);
+      writeSession(next.id);
+      setAccount(next);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: messageOf(error) };
+    }
+  }, []);
+
+  const signInWithGoogle = useCallback(async (idToken: string): Promise<AuthResult> => {
+    try {
+      const payload = await googleLoginRequest(idToken);
+      const email = payload.user.email.toLowerCase();
+      const cached = readAccounts().find((item) => item.email === email);
       const next = accountFromApi(payload.user, cached);
       saveTokens(payload.tokens);
       cacheAccount(next);
@@ -400,13 +419,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       account,
       pendingSignup,
       signIn,
+      signInWithGoogle,
       startSignup,
       completeSignup,
       exploreDemo,
       signOut,
       updateProfile,
     }),
-    [account, pendingSignup, signIn, startSignup, completeSignup, exploreDemo, signOut, updateProfile],
+    [
+      account,
+      pendingSignup,
+      signIn,
+      signInWithGoogle,
+      startSignup,
+      completeSignup,
+      exploreDemo,
+      signOut,
+      updateProfile,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

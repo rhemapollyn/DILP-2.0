@@ -60,6 +60,7 @@ class User(Base, TimestampMixin):
     is_sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    google_sub: Mapped[str | None] = mapped_column(String(255), unique=True, index=True)
 
     # --- chosen learning track -------------------------------------------
     selected_track_id: Mapped[int | None] = mapped_column(

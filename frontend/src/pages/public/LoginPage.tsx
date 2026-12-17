@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Play, Sparkles } from "lucide-react";
 
 import { AuthShell } from "../../components/auth/AuthShell";
+import { GoogleButton, GOOGLE_CLIENT_ID } from "../../components/auth/GoogleButton";
 import { Button } from "../../components/common";
 import { DEMO_EMAIL, DEMO_PASSWORD, useAuth } from "../../state/auth";
 
@@ -11,7 +12,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { account, signIn, exploreDemo, signOut } = useAuth();
+  const { account, signIn, signInWithGoogle, exploreDemo, signOut } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -40,6 +41,23 @@ export default function LoginPage() {
     setError("");
     navigate("/dashboard");
   };
+
+  const handleGoogle = useCallback(
+    async (credential: string) => {
+      setBusy(true);
+      const result = await signInWithGoogle(credential);
+      setBusy(false);
+      if (!result.ok) {
+        setError(result.error ?? "Google sign-in did not work.");
+        return;
+      }
+      setError("");
+      navigate("/dashboard");
+    },
+    [navigate, signInWithGoogle],
+  );
+
+  const handleGoogleError = useCallback((message: string) => setError(message), []);
 
   return (
     <AuthShell>
@@ -116,6 +134,12 @@ export default function LoginPage() {
               {busy ? "Signing in…" : "Sign in"}
             </Button>
           </form>
+
+          {GOOGLE_CLIENT_ID && (
+            <div className="auth__google-wrap">
+              <GoogleButton onCredential={handleGoogle} onError={handleGoogleError} />
+            </div>
+          )}
 
           <div className="auth__divider">
             <span>or</span>

@@ -58,6 +58,19 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
     ]
 
+    # --- Google sign-in ---
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = ""
+
+    # --- email delivery (Gmail SMTP by default) ---
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    email_from: str = ""
+    frontend_url: str = "http://localhost:5173"
+
     # --- AI tutor ---
     # Key stays on the server, it is never sent to the browser. Without it the
     # tutor route answers 503 and the frontend falls back to a local answer.
@@ -73,6 +86,14 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment.strip().lower() in {"production", "prod"}
+
+    @property
+    def google_enabled(self) -> bool:
+        return bool(self.google_client_id.strip())
+
+    @property
+    def email_enabled(self) -> bool:
+        return bool(self.smtp_username.strip() and self.smtp_password.strip())
 
 
 @lru_cache
